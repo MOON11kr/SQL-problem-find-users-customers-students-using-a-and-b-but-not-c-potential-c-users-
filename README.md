@@ -1,28 +1,65 @@
-# SQL Problem: Customers Interested in Product C
+# SQL Practice – EXISTS / NOT EXISTS Pattern
 
-## 📌 Problem Statement
+## 📌 Overview
 
-Your company wants to promote **Product C** to customers who have already shown interest in related products **A** and **B**, but have **not purchased C yet**.
+This repository contains three SQL problems that demonstrate a core filtering pattern used in real-world data querying and technical interviews:
 
-These customers are considered **high-potential targets** for marketing campaigns.
+* Checking **presence** of records (`EXISTS`)
+* Checking **absence** of records (`NOT EXISTS`)
+
+These problems model common business scenarios such as:
+
+* Customer targeting
+* User behavior analysis
+* Academic/course filtering
 
 ---
 
-## 🧱 Database Schema
+## 🧠 Key Concept
 
-### **Customers Table**
+The pattern used across all problems is:
+
+```sql
+EXISTS (condition_1)
+AND EXISTS (condition_2)
+AND NOT EXISTS (condition_3)
+```
+
+### Interpretation:
+
+* `EXISTS` → at least one matching record is present
+* `NOT EXISTS` → no matching record is present
+
+This approach is preferred when:
+
+* You only need to check existence (not counts)
+* You want efficient filtering
+* You want clean, readable logic
+
+---
+
+# 📂 Problem 1: Customers & Orders
+
+## 🎯 Objective
+
+Retrieve customers who:
+
+* Purchased product **A**
+* Purchased product **B**
+* Did **not** purchase product **C**
+
+---
+
+## 🧱 Schema
+
+### Customers
 
 | Column Name   | Type     |
 | ------------- | -------- |
 | customer_id   | INT (PK) |
 | customer_name | VARCHAR  |
 
-* `customer_id` is the primary key
-* Contains basic customer information
-
----
-
-### **Orders Table**
+### Orders
 
 | Column Name  | Type     |
 | ------------ | -------- |
@@ -30,91 +67,9 @@ These customers are considered **high-potential targets** for marketing campaign
 | customer_id  | INT (FK) |
 | product_name | VARCHAR  |
 
-* `order_id` is the primary key
-* `customer_id` references `Customers`
-* `product_name` stores the product purchased
-
 ---
 
-## 🎯 Objective
-
-Write an SQL query to return:
-
-* `customer_id`
-* `customer_name`
-
-### ✅ Conditions:
-
-A customer must:
-
-* Have purchased **Product 'A'**
-* Have purchased **Product 'B'**
-* **NOT** have purchased **Product 'C'**
-
----
-
-## 📤 Output Requirements
-
-* Return results **ordered by `customer_id`**
-* Only include customers satisfying all conditions
-
----
-
-## 🧪 Example
-
-### Input
-
-#### Customers
-
-| customer_id | customer_name |
-| ----------- | ------------- |
-| 1           | Daniel        |
-| 2           | Diana         |
-| 3           | Elizabeth     |
-| 4           | John          |
-
-#### Orders
-
-| order_id | customer_id | product_name |
-| -------- | ----------- | ------------ |
-| 10       | 1           | A            |
-| 20       | 1           | B            |
-| 30       | 1           | D            |
-| 40       | 1           | C            |
-| 50       | 2           | A            |
-| 60       | 3           | A            |
-| 70       | 3           | B            |
-| 80       | 3           | D            |
-| 90       | 4           | C            |
-
----
-
-### Output
-
-| customer_id | customer_name |
-| ----------- | ------------- |
-| 3           | Elizabeth     |
-
----
-
-## 🧠 Approach
-
-This problem is best solved using:
-
-* `EXISTS` → to check if a product was purchased
-* `NOT EXISTS` → to ensure a product was not purchased
-
-### Pattern:
-
-```
-EXISTS (Product A)
-AND EXISTS (Product B)
-AND NOT EXISTS (Product C)
-```
-
----
-
-## ✅ Solution Query
+## ✅ Solution
 
 ```sql
 SELECT c.customer_id, c.customer_name
@@ -143,25 +98,169 @@ ORDER BY c.customer_id;
 
 ---
 
-## 💡 Key Takeaways
+# 📂 Problem 2: Users & Activity
 
-* Use `EXISTS` for **presence checks**
-* Use `NOT EXISTS` for **absence checks**
-* Always link subquery with outer query using:
+## 🎯 Objective
 
-  ```
-  o.customer_id = c.customer_id
-  ```
-* Use aliases (`c`, `o`) to keep queries clean and readable
+Retrieve users who:
+
+* Used feature **A**
+* Used feature **B**
+* Did **not** use feature **C**
 
 ---
 
-## 🚀 Skill Learned
+## 🧱 Schema
 
-This is a **core SQL interview pattern** used in:
+### Users
 
-* product recommendation systems
-* user behavior analysis
-* filtering based on multiple conditions
+| Column Name | Type     |
+| ----------- | -------- |
+| user_id     | INT (PK) |
+| user_name   | VARCHAR  |
 
-Mastering this pattern will help you solve **many real-world SQL problems**.
+### UserActivity
+
+| Column Name  | Type     |
+| ------------ | -------- |
+| user_id      | INT (FK) |
+| feature_name | VARCHAR  |
+
+---
+
+## ✅ Solution
+
+```sql
+SELECT u.user_id, u.user_name
+FROM Users u
+WHERE 
+    EXISTS (
+        SELECT 1
+        FROM UserActivity a
+        WHERE a.user_id = u.user_id
+          AND a.feature_name = 'A'
+    )
+AND EXISTS (
+        SELECT 1
+        FROM UserActivity a
+        WHERE a.user_id = u.user_id
+          AND a.feature_name = 'B'
+    )
+AND NOT EXISTS (
+        SELECT 1
+        FROM UserActivity a
+        WHERE a.user_id = u.user_id
+          AND a.feature_name = 'C'
+    )
+ORDER BY u.user_id;
+```
+
+---
+
+# 📂 Problem 3: Students & Enrollments
+
+## 🎯 Objective
+
+Retrieve students who:
+
+* Enrolled in course **101**
+* Enrolled in course **102**
+* Did **not** enroll in course **103**
+
+---
+
+## 🧱 Schema
+
+### Students
+
+| Column Name  | Type     |
+| ------------ | -------- |
+| student_id   | INT (PK) |
+| student_name | VARCHAR  |
+
+### Enrollments
+
+| Column Name | Type     |
+| ----------- | -------- |
+| student_id  | INT (FK) |
+| course_id   | INT      |
+
+---
+
+## ✅ Solution
+
+```sql
+SELECT s.student_id, s.student_name
+FROM Students s
+WHERE 
+    EXISTS (
+        SELECT 1
+        FROM Enrollments e
+        WHERE e.student_id = s.student_id
+          AND e.course_id = 101
+    )
+AND EXISTS (
+        SELECT 1
+        FROM Enrollments e
+        WHERE e.student_id = s.student_id
+          AND e.course_id = 102
+    )
+AND NOT EXISTS (
+        SELECT 1
+        FROM Enrollments e
+        WHERE e.student_id = s.student_id
+          AND e.course_id = 103
+    )
+ORDER BY s.student_id;
+```
+
+---
+
+## 🔍 How It Works
+
+Each query:
+
+1. Iterates over the main table (Customers / Users / Students)
+2. Uses correlated subqueries to:
+
+   * Confirm required records exist
+   * Ensure unwanted records do not exist
+3. Filters results accordingly
+
+---
+
+## ⚠️ Common Pitfalls
+
+* Incorrect alias usage
+* Missing correlation condition (`outer.id = inner.id`)
+* Misplacing `NOT EXISTS` inside another subquery
+* Case sensitivity issues in table names
+* Referencing inner aliases in `ORDER BY`
+
+---
+
+## 🚀 When to Use This Pattern
+
+Use `EXISTS / NOT EXISTS` when:
+
+* You are checking **presence/absence**
+* You want **efficient filtering**
+* You want to avoid aggregation (`GROUP BY`)
+
+---
+
+## 🏁 Summary
+
+This pattern is widely used in:
+
+* Recommendation systems
+* Behavioral analytics
+* Data filtering tasks
+
+Mastering it improves both:
+
+* Query performance
+* Problem-solving clarity
+
+---
+
